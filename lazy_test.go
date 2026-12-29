@@ -166,6 +166,38 @@ func TestLazyEmptyResultKeepsSchema(t *testing.T) {
 	}
 }
 
+func TestEmptyFilterAndSortKeepSchema(t *testing.T) {
+	df := lazyTestFrame(t)
+	empty := df.Filter("salary", ">", 1000000)
+	if empty.Error() != nil || empty.Len() != 0 {
+		t.Fatalf("expected an empty result, got %d rows, %v", empty.Len(), empty.Error())
+	}
+
+	for name, got := range map[string]*DataFrame{
+		"filter": empty.Filter("dept", "==", "Eng"),
+		"sort":   empty.Sort("name", true),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := got.Error(); err != nil {
+				t.Fatal(err)
+			}
+			assertFramesEqual(t, got, empty)
+			for _, col := range df.Columns() {
+				if got.columns[col].Type != df.columns[col].Type {
+					t.Errorf("type changed for %s", col)
+				}
+			}
+		})
+	}
+
+	if !errors.Is(empty.Sort("missing", true).Error(), ErrColumnNotFound) {
+		t.Error("sort should still reject a missing column")
+	}
+	if !errors.Is(empty.Filter("missing", "==", 1).Error(), ErrColumnNotFound) {
+		t.Error("filter should still reject a missing column")
+	}
+}
+
 // TestLazyErrorPropagation verifies error handling through a lazy chain.
 func TestLazyErrorPropagation(t *testing.T) {
 	df := lazyTestFrame(t)

@@ -20,10 +20,6 @@ func (df *DataFrame) Filter(column, operator string, value any) *DataFrame {
 		return df.setError(err)
 	}
 
-	if err := df.validateNotEmpty(); err != nil {
-		return df.setError(err)
-	}
-
 	series := df.columns[column]
 
 	// Try optimized typed path first
@@ -339,10 +335,6 @@ func (df *DataFrame) SortBy(columns []string, ascending []bool) *DataFrame {
 	}
 
 	if err := df.validateColumnsExist(columns); err != nil {
-		return df.setError(err)
-	}
-
-	if err := df.validateNotEmpty(); err != nil {
 		return df.setError(err)
 	}
 
